@@ -1,0 +1,1701 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>比賽計時器｜圓形時鐘・數位電子時鐘・倒數計時</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg-base: #070b14;
+      --bg-card: rgba(15, 23, 42, 0.86);
+      --bg-panel: rgba(2, 6, 23, 0.82);
+      --border-card: #1e293b;
+      --border-control: #334155;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+    }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      min-height: 100vh;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button, input, label {
+      font-family: inherit;
+      touch-action: manipulation;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .tabular-nums-mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* App Root Container */
+    #appRoot {
+      width: 100%;
+      max-width: min(98vw, 1920px);
+      min-height: 100vh;
+      min-height: 100dvh;
+      margin: 0 auto;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    @media (min-width: 640px) {
+      #appRoot {
+        padding: 1.5rem;
+        gap: 1.25rem;
+      }
+    }
+
+    /* Header */
+    .app-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 1rem;
+      padding: 0.85rem 1.25rem;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      min-width: 0;
+      flex: 1 1 180px;
+    }
+
+    .live-dot {
+      display: inline-flex;
+      width: 0.75rem;
+      height: 0.75rem;
+      border-radius: 9999px;
+      background-color: #34d399;
+      box-shadow: 0 0 12px #34d399;
+      flex-shrink: 0;
+    }
+
+    .title-input {
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid transparent;
+      color: #ffffff;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      padding: 0.15rem 0.25rem;
+      width: 100%;
+      max-width: 24rem;
+      transition: border-color 0.15s ease;
+    }
+
+    .title-input:hover {
+      border-bottom-color: #334155;
+    }
+
+    .title-input:focus {
+      outline: none;
+      border-bottom-color: #22d3ee;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .btn-header {
+      padding: 0.4rem 0.75rem;
+      border-radius: 0.5rem;
+      font-size: 0.8rem;
+      font-weight: 500;
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid var(--border-control);
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .btn-header:hover {
+      background: #334155;
+    }
+
+    .btn-sound-on {
+      background: rgba(8, 51, 68, 0.7);
+      color: #67e8f9;
+      border-color: rgba(14, 116, 144, 0.6);
+    }
+
+    .btn-sound-on:hover {
+      background: rgba(22, 78, 99, 0.75);
+    }
+
+    .btn-sound-off {
+      background: #1e293b;
+      color: #94a3b8;
+      border-color: var(--border-control);
+    }
+
+    /* Toast Banner */
+    .toast-banner {
+      border-radius: 0.75rem;
+      padding: 0.75rem 1rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      border: 1px solid;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .toast-banner.is-info {
+      background: rgba(8, 51, 68, 0.85);
+      border-color: rgba(8, 145, 178, 0.6);
+      color: #cffafe;
+    }
+
+    .toast-banner.is-success {
+      background: rgba(6, 78, 59, 0.85);
+      border-color: rgba(5, 150, 105, 0.6);
+      color: #d1fae5;
+    }
+
+    .toast-banner.is-danger {
+      background: rgba(76, 5, 25, 0.85);
+      border-color: rgba(225, 29, 72, 0.6);
+      color: #ffe4e6;
+    }
+
+    .toast-dismiss {
+      font-size: 0.75rem;
+      padding: 0.25rem 0.6rem;
+      border-radius: 0.375rem;
+      border: none;
+      background: rgba(255, 255, 255, 0.12);
+      color: inherit;
+      cursor: pointer;
+    }
+
+    .toast-dismiss:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    /* Main Split Grid: Desktop (>=1024px) AND Mobile/Tablet Landscape (>=540px) */
+    .split-main-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: clamp(0.75rem, 1.5vw, 1.75rem);
+      align-items: stretch;
+      flex: 1 1 auto;
+    }
+
+    @media (min-width: 1024px), (orientation: landscape) and (min-width: 540px) {
+      .split-main-grid {
+        grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      }
+    }
+
+    /* Cards */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 1rem;
+      padding: 1.15rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    #clockCard {
+      justify-content: center;
+    }
+
+    #countdownCard {
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .card-title-group {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .section-title {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .timezone-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .shortcut-hint {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      display: none;
+    }
+
+    @media (min-width: 640px) {
+      .shortcut-hint {
+        display: inline;
+      }
+    }
+
+    /* Container Queries for Fluid Width-Matched Scaling */
+    #dateBox, #digitalClockBox, #countdownHeroBox {
+      container-type: inline-size;
+    }
+
+    /* Date Box */
+    #dateBox {
+      background: rgba(2, 6, 23, 0.72);
+      border: 1px solid rgba(30, 41, 59, 0.85);
+      border-radius: 0.75rem;
+      padding: 0.75rem 0.5rem;
+      text-align: center;
+    }
+
+    #dateDisplay {
+      font-size: clamp(1.5rem, 9.8cqw, 4.5rem);
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: #f1f5f9;
+      line-height: 1.12;
+      white-space: nowrap;
+    }
+
+    #weekdayDisplay {
+      font-size: clamp(1.4rem, 7.8cqw, 3rem);
+      font-weight: 500;
+      color: #22d3ee;
+      line-height: 1.18;
+      margin-top: 0.2rem;
+    }
+
+    /* Analog Clock */
+    .analog-clock-stage {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 0.25rem 0;
+    }
+
+    #analogClockWrap {
+      position: relative;
+      width: min(88%, 68vh, 32rem);
+      aspect-ratio: 1 / 1;
+      height: auto;
+      max-width: 100%;
+    }
+
+    #analogClockSvg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      filter: drop-shadow(0 0 24px rgba(15, 23, 42, 0.9));
+    }
+
+    /* 6-Digit Digital Clock */
+    #digitalClockBox {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-card);
+      border-radius: 0.75rem;
+      padding: 0.8rem 0.5rem;
+      text-align: center;
+    }
+
+    .digital-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      margin-bottom: 0.25rem;
+    }
+
+    #digitalClockLabel {
+      font-size: clamp(1rem, min(4.4cqw, 3.8dvh), 1.65rem);
+      font-weight: 600;
+      color: #cbd5e1;
+      letter-spacing: 0.14em;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .ampm-badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 0.12rem 0.45rem;
+      border-radius: 0.25rem;
+      background: rgba(6, 182, 212, 0.2);
+      color: #67e8f9;
+      border: 1px solid rgba(6, 182, 212, 0.35);
+    }
+
+    #digitalClockDisplay {
+      font-size: clamp(2rem, 15.5cqw, 5.5rem);
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      line-height: 1.08;
+      color: #67e8f9;
+      text-shadow: 0 0 24px rgba(34, 211, 238, 0.35);
+    }
+
+    /* Countdown Status Badge */
+    .status-badge {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.15rem 0.65rem;
+      border-radius: 9999px;
+      border: 1px solid;
+    }
+
+    .status-idle {
+      background: #1e293b;
+      color: #cbd5e1;
+      border-color: var(--border-control);
+    }
+
+    .status-running {
+      background: rgba(6, 78, 59, 0.85);
+      color: #6ee7b7;
+      border-color: #047857;
+    }
+
+    .status-paused {
+      background: rgba(120, 53, 15, 0.85);
+      color: #fcd34d;
+      border-color: #b45309;
+    }
+
+    .status-finished {
+      background: rgba(76, 5, 25, 0.9);
+      color: #fda4af;
+      border-color: #e11d48;
+    }
+
+    /* Countdown Hero Box */
+    #countdownHeroBox {
+      background: rgba(2, 6, 23, 0.92);
+      border: 1px solid var(--border-card);
+      border-radius: 1rem;
+      padding: 1.15rem 0.6rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.65rem;
+    }
+
+    #countdownUnitLabel {
+      font-size: clamp(1.15rem, min(4.2cqw, 4.5dvh), 2.25rem);
+      font-weight: 600;
+      color: #cbd5e1;
+      letter-spacing: 0.14em;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .countdown-stage-wrap {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: stretch;
+      max-width: 100%;
+      gap: 0.6rem;
+    }
+
+    #countdownDisplay {
+      font-size: clamp(3.2rem, 20.5cqw, 12.8rem);
+      font-weight: 900;
+      letter-spacing: -0.01em;
+      line-height: 1;
+      white-space: nowrap;
+      text-align: center;
+      user-select: none;
+    }
+
+    .text-emerald {
+      color: #34d399;
+      text-shadow: 0 0 28px rgba(52, 211, 153, 0.38);
+    }
+
+    .text-amber {
+      color: #fbbf24;
+      text-shadow: 0 0 28px rgba(251, 191, 36, 0.45);
+    }
+
+    .text-rose {
+      color: #fb7185;
+      text-shadow: 0 0 32px rgba(248, 113, 113, 0.65);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 0.625rem;
+      background: rgba(30, 41, 59, 0.85);
+      border-radius: 9999px;
+      overflow: hidden;
+      border: 1px solid rgba(51, 65, 85, 0.65);
+    }
+
+    #countdownProgressBar {
+      height: 100%;
+      transition: width 0.2s ease, background-color 0.2s ease;
+    }
+
+    .bg-emerald { background-color: #34d399; }
+    .bg-amber { background-color: #fbbf24; }
+    .bg-rose { background-color: #f43f5e; }
+
+    .progress-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .progress-meta strong {
+      color: #e2e8f0;
+    }
+
+    @keyframes pulse-border {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
+      50% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+    }
+
+    .alarm-pulse {
+      border-color: rgba(244, 63, 94, 0.75) !important;
+      animation: pulse-border 1s infinite;
+    }
+
+    /* Compact Controls Area */
+    #controlsCompactArea {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .primary-btn-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.4rem;
+    }
+
+    .btn-control {
+      padding: 0.3rem 0.5rem;
+      border-radius: 0.5rem;
+      font-weight: 700;
+      font-size: 0.75rem;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-control:active {
+      transform: scale(0.98);
+    }
+
+    .btn-start {
+      background: #10b981;
+      color: #020617;
+      box-shadow: 0 2px 10px rgba(16, 185, 129, 0.25);
+    }
+    .btn-start:hover { background: #34d399; }
+
+    .btn-pause {
+      background: #fbbf24;
+      color: #020617;
+      box-shadow: 0 2px 10px rgba(245, 158, 11, 0.25);
+    }
+    .btn-pause:hover { background: #fcd34d; }
+
+    .btn-reset {
+      background: #1e293b;
+      color: #f1f5f9;
+      border-color: var(--border-control);
+    }
+    .btn-reset:hover { background: #334155; }
+
+    .btn-clear {
+      background: rgba(76, 5, 25, 0.65);
+      color: #fecdd3;
+      border-color: rgba(159, 18, 57, 0.6);
+    }
+    .btn-clear:hover { background: rgba(136, 19, 55, 0.75); }
+
+    /* Presets Row */
+    .presets-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    .preset-label {
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-right: 0.15rem;
+    }
+
+    .preset-btn {
+      padding: 0.15rem 0.42rem;
+      border-radius: 0.25rem;
+      font-size: 10px;
+      font-weight: 500;
+      background: rgba(30, 41, 59, 0.9);
+      color: #cbd5e1;
+      border: 1px solid var(--border-control);
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .preset-btn:hover {
+      background: rgba(22, 78, 99, 0.65);
+      color: #a5f3fc;
+      border-color: rgba(8, 145, 178, 0.6);
+    }
+
+    .preset-btn.is-active {
+      background: rgba(22, 78, 99, 0.75);
+      color: #a5f3fc;
+      border-color: rgba(6, 182, 212, 0.65);
+    }
+
+    /* Custom Input & Audio Settings Box */
+    .settings-box {
+      background: rgba(2, 6, 23, 0.62);
+      border: 1px solid rgba(30, 41, 59, 0.9);
+      border-radius: 0.5rem;
+      padding: 0.4rem 0.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .settings-top-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.4rem;
+    }
+
+    .units-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .unit-item {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    .unit-label {
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .stepper {
+      display: flex;
+      align-items: center;
+      background: #0f172a;
+      border: 1px solid var(--border-control);
+      border-radius: 0.25rem;
+      overflow: hidden;
+    }
+
+    .step-btn {
+      padding: 0.15rem 0.4rem;
+      font-size: 10px;
+      background: transparent;
+      border: none;
+      color: #cbd5e1;
+      cursor: pointer;
+    }
+
+    .step-btn:hover {
+      background: #1e293b;
+    }
+
+    .unit-input {
+      width: 1.65rem;
+      text-align: center;
+      background: transparent;
+      border: none;
+      font-size: 11px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .unit-input:focus {
+      outline: none;
+    }
+
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type=number] {
+      -moz-appearance: textfield;
+    }
+
+    .btn-apply {
+      padding: 0.2rem 0.55rem;
+      border-radius: 0.25rem;
+      font-size: 10px;
+      font-weight: 600;
+      background: #06b6d4;
+      color: #020617;
+      border: none;
+      cursor: pointer;
+    }
+
+    .btn-apply:hover {
+      background: #22d3ee;
+    }
+
+    .settings-bottom-row {
+      border-top: 1px solid rgba(30, 41, 59, 0.85);
+      padding-top: 0.35rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.4rem;
+    }
+
+    .checkbox-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    .check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      font-size: 10px;
+      color: #cbd5e1;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .check-input {
+      accent-color: #22d3ee;
+      width: 0.75rem;
+      height: 0.75rem;
+      cursor: pointer;
+    }
+
+    .audio-btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    .btn-mini {
+      padding: 0.15rem 0.42rem;
+      border-radius: 0.25rem;
+      font-size: 10px;
+      font-weight: 500;
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid var(--border-control);
+      cursor: pointer;
+    }
+
+    .btn-mini:hover {
+      background: #334155;
+    }
+
+    .btn-mini-cyan {
+      color: #67e8f9;
+    }
+
+    .btn-mini-stop {
+      background: #f43f5e;
+      color: #ffffff;
+      border-color: transparent;
+      font-weight: 700;
+    }
+
+    .btn-mini-stop:hover {
+      background: #fb7185;
+    }
+
+    /* Compact proportions for short mobile landscape viewports */
+    @media (orientation: landscape) and (max-height: 540px) {
+      #appRoot {
+        padding: 0.55rem 0.75rem;
+        gap: 0.55rem;
+      }
+      .app-header {
+        padding: 0.45rem 0.85rem;
+      }
+      .split-main-grid {
+        gap: 0.65rem;
+      }
+      #clockCard, #countdownCard {
+        padding: 0.7rem;
+        gap: 0.45rem;
+      }
+      #analogClockWrap {
+        width: min(88%, 58dvh, 18rem);
+      }
+      #digitalClockDisplay {
+        font-size: clamp(1.45rem, min(14.5cqw, 14dvh), 2.75rem);
+      }
+      #countdownDisplay {
+        font-size: clamp(2.6rem, min(20cqw, 28dvh), 5.8rem);
+      }
+      #countdownHeroBox {
+        padding: 0.65rem 0.5rem;
+        gap: 0.4rem;
+      }
+    }
+
+    /* Auto-fit entire viewport cleanly in Fullscreen mode (desktop & mobile) */
+    body.is-fullscreen #appRoot,
+    :fullscreen #appRoot {
+      max-width: 100vw;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      max-height: 100dvh;
+      padding: clamp(0.45rem, 1.4vmin, 1.2rem);
+      gap: clamp(0.45rem, 1.1vmin, 0.9rem);
+      overflow: hidden;
+    }
+
+    body.is-fullscreen .split-main-grid,
+    :fullscreen .split-main-grid {
+      min-height: 0;
+      flex: 1 1 auto;
+      gap: clamp(0.5rem, 1.4vmin, 1.25rem);
+    }
+
+    body.is-fullscreen #clockCard,
+    body.is-fullscreen #countdownCard,
+    :fullscreen #clockCard,
+    :fullscreen #countdownCard {
+      min-height: 0;
+      height: 100%;
+      padding: clamp(0.55rem, 1.5vmin, 1.35rem);
+      gap: clamp(0.35rem, 1vmin, 0.85rem);
+      overflow: hidden;
+    }
+
+    body.is-fullscreen #analogClockWrap,
+    :fullscreen #analogClockWrap {
+      width: min(84%, 44dvh, 28rem);
+    }
+
+    body.is-fullscreen #countdownHeroBox,
+    :fullscreen #countdownHeroBox {
+      flex: 1 1 auto;
+      min-height: 0;
+      padding-top: clamp(0.45rem, 1.4dvh, 1.35rem);
+      padding-bottom: clamp(0.45rem, 1.4dvh, 1.35rem);
+    }
+
+    body.is-fullscreen #countdownDisplay,
+    :fullscreen #countdownDisplay {
+      font-size: clamp(2.8rem, min(20cqw, 29dvh), 14rem);
+    }
+
+    body.is-fullscreen #digitalClockDisplay,
+    :fullscreen #digitalClockDisplay {
+      font-size: clamp(1.5rem, min(15.5cqw, 11.5dvh), 5.5rem);
+    }
+  </style>
+</head>
+<body>
+  <div id="appRoot">
+    <!-- Top Header Bar -->
+    <header class="app-header">
+      <div class="header-left">
+        <span class="live-dot" id="headerLiveDot"></span>
+        <input
+          id="eventTitleInput"
+          type="text"
+          value="比賽計時器"
+          maxlength="40"
+          aria-label="比賽名稱或場次標題"
+          class="title-input"
+        />
+      </div>
+
+      <div class="header-actions">
+        <button id="toggleFormatBtn" type="button" class="btn-header">24小時制</button>
+        <button id="toggleSoundBtn" type="button" class="btn-header btn-sound-on">音效：開啟</button>
+        <button id="fullscreenBtn" type="button" class="btn-header">全螢幕</button>
+      </div>
+    </header>
+
+    <!-- In-page Notification Banner -->
+    <div id="toastBanner" class="toast-banner is-info hidden">
+      <span id="toastMessage"></span>
+      <button id="dismissToastBtn" type="button" class="toast-dismiss">關閉</button>
+    </div>
+
+    <!-- Main Content Grid -->
+    <main class="split-main-grid">
+      <!-- Left Column: Date, Analog Clock, Digital Clock -->
+      <section id="clockCard" class="card">
+        <div class="card-header">
+          <h2 class="section-title">現在時間與日期</h2>
+          <span id="timezoneLabel" class="timezone-label">裝置本地時間</span>
+        </div>
+
+        <!-- Year Month Day (年月日) -->
+        <div id="dateBox">
+          <div id="dateDisplay" class="tabular-nums-mono">2026年 12月 10日</div>
+          <div id="weekdayDisplay">星期四</div>
+        </div>
+
+        <!-- Circular Analog Clock (圓形時鐘) -->
+        <div class="analog-clock-stage">
+          <div id="analogClockWrap">
+            <svg id="analogClockSvg" viewBox="0 0 240 240" aria-label="圓形時鐘">
+              <defs>
+                <radialGradient id="clockFaceGrad" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#1e293b" />
+                  <stop offset="85%" stop-color="#0f172a" />
+                  <stop offset="100%" stop-color="#020617" />
+                </radialGradient>
+              </defs>
+              <circle cx="120" cy="120" r="114" fill="url(#clockFaceGrad)" stroke="#334155" stroke-width="3" />
+              <circle cx="120" cy="120" r="106" fill="none" stroke="#1e293b" stroke-width="1" />
+              <g id="clockTicks"></g>
+              <line id="hourHand" x1="120" y1="128" x2="120" y2="64" stroke="#f8fafc" stroke-width="5.5" stroke-linecap="round" />
+              <line id="minuteHand" x1="120" y1="130" x2="120" y2="40" stroke="#94a3b8" stroke-width="3.8" stroke-linecap="round" />
+              <line id="secondHand" x1="120" y1="138" x2="120" y2="30" stroke="#22d3ee" stroke-width="2" stroke-linecap="round" />
+              <circle cx="120" cy="120" r="5.5" fill="#22d3ee" stroke="#0f172a" stroke-width="2" />
+            </svg>
+          </div>
+        </div>
+
+        <!-- 6-Digit Current Time Clock -->
+        <div id="digitalClockBox">
+          <div class="digital-label-row">
+            <span id="digitalClockLabel">數位電子時鐘</span>
+            <span id="ampmBadge" class="ampm-badge hidden">PM</span>
+          </div>
+          <div id="digitalClockDisplay" class="tabular-nums-mono">00:00:00</div>
+        </div>
+      </section>
+
+      <!-- Right Column: Countdown Timer & Compact Settings -->
+      <section id="countdownCard" class="card">
+        <div class="card-header">
+          <div class="card-title-group">
+            <h2 class="section-title">比賽倒數計時器</h2>
+            <span id="timerStatusBadge" class="status-badge status-idle">準備就緒</span>
+          </div>
+          <span class="shortcut-hint">快捷鍵：空白鍵 開始/暫停 · R 重置</span>
+        </div>
+
+        <!-- Huge 6-Digit Countdown Display -->
+        <div id="countdownHeroBox">
+          <div id="countdownUnitLabel">時 (HH) : 分 (MM) : 秒 (SS)</div>
+          <div class="countdown-stage-wrap">
+            <div id="countdownDisplay" class="tabular-nums-mono text-emerald">00:30:00</div>
+            <div class="progress-track">
+              <div id="countdownProgressBar" class="bg-emerald" style="width: 100%;"></div>
+            </div>
+            <div class="progress-meta tabular-nums-mono">
+              <span>設定時間：<strong id="configuredTimeLabel">00:30:00</strong></span>
+              <span id="remainingPercentLabel">100%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Compact Controls & Settings -->
+        <div id="controlsCompactArea">
+          <div class="primary-btn-grid">
+            <button id="startPauseBtn" type="button" class="btn-control btn-start">開始</button>
+            <button id="resetBtn" type="button" class="btn-control btn-reset">重置</button>
+            <button id="clearZeroBtn" type="button" class="btn-control btn-clear">歸零</button>
+          </div>
+
+          <div class="presets-row" id="presetButtonsContainer">
+            <span class="preset-label">預設:</span>
+            <button type="button" data-seconds="180" class="preset-btn">3分</button>
+            <button type="button" data-seconds="1800" class="preset-btn is-active">30分</button>
+            <button type="button" data-seconds="3600" class="preset-btn">60分</button>
+            <button type="button" data-seconds="5400" class="preset-btn">90分</button>
+            <button type="button" data-seconds="7200" class="preset-btn">120分</button>
+            <button type="button" data-seconds="9000" class="preset-btn">150分</button>
+            <button type="button" data-seconds="10800" class="preset-btn">180分</button>
+            <button type="button" data-seconds="14400" class="preset-btn">240分</button>
+          </div>
+
+          <div class="settings-box">
+            <div class="settings-top-row">
+              <div class="units-group">
+                <div class="unit-item">
+                  <label for="inputHours" class="unit-label">時</label>
+                  <div class="stepper">
+                    <button type="button" data-unit="hours" data-delta="-1" class="step-btn">-</button>
+                    <input id="inputHours" type="number" min="0" max="99" value="0" class="unit-input tabular-nums-mono" />
+                    <button type="button" data-unit="hours" data-delta="1" class="step-btn">+</button>
+                  </div>
+                </div>
+                <div class="unit-item">
+                  <label for="inputMinutes" class="unit-label">分</label>
+                  <div class="stepper">
+                    <button type="button" data-unit="minutes" data-delta="-1" class="step-btn">-</button>
+                    <input id="inputMinutes" type="number" min="0" max="59" value="30" class="unit-input tabular-nums-mono" />
+                    <button type="button" data-unit="minutes" data-delta="1" class="step-btn">+</button>
+                  </div>
+                </div>
+                <div class="unit-item">
+                  <label for="inputSeconds" class="unit-label">秒</label>
+                  <div class="stepper">
+                    <button type="button" data-unit="seconds" data-delta="-1" class="step-btn">-</button>
+                    <input id="inputSeconds" type="number" min="0" max="59" value="0" class="unit-input tabular-nums-mono" />
+                    <button type="button" data-unit="seconds" data-delta="1" class="step-btn">+</button>
+                  </div>
+                </div>
+              </div>
+
+              <button id="applyCustomTimeBtn" type="button" class="btn-apply">套用設定</button>
+            </div>
+
+            <div class="settings-bottom-row">
+              <div class="checkbox-group">
+                <label class="check-label">
+                  <input id="last10TickCheckbox" type="checkbox" checked class="check-input" />
+                  <span>最後10秒提示</span>
+                </label>
+                <label class="check-label">
+                  <input id="finishAlarmCheckbox" type="checkbox" checked class="check-input" />
+                  <span>時間到響鈴</span>
+                </label>
+              </div>
+              <div class="audio-btn-group">
+                <button id="soundModeBtn" type="button" class="btn-mini btn-mini-cyan">鈴聲：競賽響鈴</button>
+                <button id="testSoundBtn" type="button" class="btn-mini">測試提示音</button>
+                <button id="stopAlarmBtn" type="button" class="btn-mini btn-mini-stop hidden">停止響鈴</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const WEEKDAYS_ZH = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+
+      const state = {
+        use24Hour: true,
+        soundEnabled: true,
+        soundMode: 'bell', // 'bell' | 'buzzer'
+        last10Tick: true,
+        finishAlarm: true,
+        configuredSeconds: 1800,
+        remainingMs: 1800 * 1000,
+        status: 'idle', // 'idle' | 'running' | 'paused' | 'finished'
+        endTimestamp: null,
+        lastWholeSecondBeeped: null,
+        alarmIntervalId: null,
+        countdownRafId: null
+      };
+
+      const els = {
+        appRoot: document.getElementById('appRoot'),
+        eventTitleInput: document.getElementById('eventTitleInput'),
+        toggleFormatBtn: document.getElementById('toggleFormatBtn'),
+        toggleSoundBtn: document.getElementById('toggleSoundBtn'),
+        fullscreenBtn: document.getElementById('fullscreenBtn'),
+        toastBanner: document.getElementById('toastBanner'),
+        toastMessage: document.getElementById('toastMessage'),
+        dismissToastBtn: document.getElementById('dismissToastBtn'),
+
+        timezoneLabel: document.getElementById('timezoneLabel'),
+        dateDisplay: document.getElementById('dateDisplay'),
+        weekdayDisplay: document.getElementById('weekdayDisplay'),
+        clockTicks: document.getElementById('clockTicks'),
+        hourHand: document.getElementById('hourHand'),
+        minuteHand: document.getElementById('minuteHand'),
+        secondHand: document.getElementById('secondHand'),
+        ampmBadge: document.getElementById('ampmBadge'),
+        digitalClockDisplay: document.getElementById('digitalClockDisplay'),
+
+        countdownCard: document.getElementById('countdownCard'),
+        timerStatusBadge: document.getElementById('timerStatusBadge'),
+        countdownDisplay: document.getElementById('countdownDisplay'),
+        countdownProgressBar: document.getElementById('countdownProgressBar'),
+        configuredTimeLabel: document.getElementById('configuredTimeLabel'),
+        remainingPercentLabel: document.getElementById('remainingPercentLabel'),
+
+        startPauseBtn: document.getElementById('startPauseBtn'),
+        resetBtn: document.getElementById('resetBtn'),
+        clearZeroBtn: document.getElementById('clearZeroBtn'),
+        presetButtons: document.querySelectorAll('.preset-btn'),
+        stepButtons: document.querySelectorAll('.step-btn'),
+        inputHours: document.getElementById('inputHours'),
+        inputMinutes: document.getElementById('inputMinutes'),
+        inputSeconds: document.getElementById('inputSeconds'),
+        applyCustomTimeBtn: document.getElementById('applyCustomTimeBtn'),
+
+        last10TickCheckbox: document.getElementById('last10TickCheckbox'),
+        finishAlarmCheckbox: document.getElementById('finishAlarmCheckbox'),
+        soundModeBtn: document.getElementById('soundModeBtn'),
+        testSoundBtn: document.getElementById('testSoundBtn'),
+        stopAlarmBtn: document.getElementById('stopAlarmBtn')
+      };
+
+      // Offline Web Audio API Synthesizer (no external audio files)
+      let audioCtx = null;
+      function ensureAudioContext() {
+        if (!audioCtx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            audioCtx = new AudioCtx();
+          }
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playTone(freq, durationSec, type = 'sine', volume = 0.25, delaySec = 0) {
+        if (!state.soundEnabled) return;
+        const ctx = ensureAudioContext();
+        if (!ctx) return;
+
+        const now = ctx.currentTime + delaySec;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(volume, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + durationSec + 0.02);
+      }
+
+      function playTickBeep(isFinalThree) {
+        playTone(isFinalThree ? 1046.5 : 880, 0.1, 'triangle', 0.22);
+      }
+
+      function playBellStrike(delaySec = 0) {
+        if (!state.soundEnabled) return;
+        const ctx = ensureAudioContext();
+        if (!ctx) return;
+
+        const partials = [
+          { freq: 784, gain: 0.28, dur: 1.1 },
+          { freq: 1568, gain: 0.16, dur: 0.85 },
+          { freq: 2217, gain: 0.12, dur: 0.65 },
+          { freq: 3136, gain: 0.08, dur: 0.45 }
+        ];
+        const startAt = ctx.currentTime + delaySec;
+
+        partials.forEach((p) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(p.freq, startAt);
+
+          gain.gain.setValueAtTime(0.0001, startAt);
+          gain.gain.exponentialRampToValueAtTime(p.gain, startAt + 0.008);
+          gain.gain.exponentialRampToValueAtTime(0.0001, startAt + p.dur);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(startAt);
+          osc.stop(startAt + p.dur + 0.02);
+        });
+      }
+
+      function playBuzzerBurst(delaySec = 0, durationSec = 0.75) {
+        if (!state.soundEnabled) return;
+        const ctx = ensureAudioContext();
+        if (!ctx) return;
+
+        const startAt = ctx.currentTime + delaySec;
+        [220, 223, 440].forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = idx === 2 ? 'square' : 'sawtooth';
+          osc.frequency.setValueAtTime(freq, startAt);
+
+          gain.gain.setValueAtTime(0.0001, startAt);
+          gain.gain.exponentialRampToValueAtTime(idx === 2 ? 0.1 : 0.16, startAt + 0.02);
+          gain.gain.setValueAtTime(idx === 2 ? 0.1 : 0.16, startAt + durationSec - 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.0001, startAt + durationSec);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(startAt);
+          osc.stop(startAt + durationSec + 0.02);
+        });
+      }
+
+      function playFinishHorn() {
+        if (state.soundMode === 'buzzer') {
+          playBuzzerBurst(0, 0.85);
+        } else {
+          playBellStrike(0);
+          playBellStrike(0.28);
+        }
+      }
+
+      function startAlarmLoop() {
+        stopAlarmLoop();
+        if (!state.finishAlarm || !state.soundEnabled) return;
+        playFinishHorn();
+        els.stopAlarmBtn.classList.remove('hidden');
+        state.alarmIntervalId = setInterval(() => {
+          playFinishHorn();
+        }, 2000);
+      }
+
+      function stopAlarmLoop() {
+        if (state.alarmIntervalId) {
+          clearInterval(state.alarmIntervalId);
+          state.alarmIntervalId = null;
+        }
+        els.stopAlarmBtn.classList.add('hidden');
+      }
+
+      let toastTimer = null;
+      function showToast(msg, variant = 'info') {
+        els.toastMessage.textContent = msg;
+        els.toastBanner.className = `toast-banner is-${variant}`;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          els.toastBanner.classList.add('hidden');
+        }, 4500);
+      }
+
+      function pad2(n) {
+        return String(Math.max(0, Math.floor(n))).padStart(2, '0');
+      }
+
+      function formatHMS(totalSeconds) {
+        const clamped = Math.max(0, Math.floor(totalSeconds));
+        const h = Math.floor(clamped / 3600);
+        const m = Math.floor((clamped % 3600) / 60);
+        const s = clamped % 60;
+        return `${pad2(h)}:${pad2(m)}:${pad2(s)}`;
+      }
+
+      function buildClockFace() {
+        const svgNS = 'http://www.w3.org/2000/svg';
+        const g = els.clockTicks;
+        g.innerHTML = '';
+
+        for (let i = 0; i < 60; i++) {
+          const angleDeg = i * 6;
+          const angleRad = (angleDeg - 90) * (Math.PI / 180);
+          const isHour = i % 5 === 0;
+          const rOuter = 101;
+          const rInner = isHour ? 90 : 96;
+
+          const line = document.createElementNS(svgNS, 'line');
+          line.setAttribute('x1', (120 + rInner * Math.cos(angleRad)).toFixed(2));
+          line.setAttribute('y1', (120 + rInner * Math.sin(angleRad)).toFixed(2));
+          line.setAttribute('x2', (120 + rOuter * Math.cos(angleRad)).toFixed(2));
+          line.setAttribute('y2', (120 + rOuter * Math.sin(angleRad)).toFixed(2));
+          line.setAttribute('stroke', isHour ? '#cbd5e1' : '#475569');
+          line.setAttribute('stroke-width', isHour ? '2.4' : '1.2');
+          line.setAttribute('stroke-linecap', 'round');
+          g.appendChild(line);
+        }
+
+        const numerals = [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+        numerals.forEach((num, idx) => {
+          const angleRad = (idx * 30 - 90) * (Math.PI / 180);
+          const rText = 76;
+          const text = document.createElementNS(svgNS, 'text');
+          text.setAttribute('x', (120 + rText * Math.cos(angleRad)).toFixed(2));
+          text.setAttribute('y', (120 + rText * Math.sin(angleRad) + 4.5).toFixed(2));
+          text.setAttribute('text-anchor', 'middle');
+          text.setAttribute('fill', num % 3 === 0 ? '#e2e8f0' : '#64748b');
+          text.setAttribute('font-size', num % 3 === 0 ? '13' : '10.5');
+          text.setAttribute('font-weight', num % 3 === 0 ? '700' : '500');
+          text.textContent = String(num);
+          g.appendChild(text);
+        });
+      }
+
+      function updateDeviceTimezoneLabel() {
+        if (!els.timezoneLabel) return;
+        const now = new Date();
+        const offsetMin = -now.getTimezoneOffset();
+        const sign = offsetMin >= 0 ? '+' : '-';
+        const absMin = Math.abs(offsetMin);
+        const oh = Math.floor(absMin / 60);
+        const om = absMin % 60;
+        const utcStr = om === 0 ? `UTC${sign}${oh}` : `UTC${sign}${oh}:${pad2(om)}`;
+        let tzName = '';
+        try {
+          tzName = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+        } catch (e) {}
+        els.timezoneLabel.textContent = `裝置本地時間 (${utcStr})`;
+        if (tzName) {
+          els.timezoneLabel.title = tzName;
+        }
+      }
+
+      // Live Date + Analog + Digital Clock Update (100% offline local system clock)
+      function updateCurrentClock() {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = pad2(now.getMonth() + 1);
+        const day = pad2(now.getDate());
+        const weekday = WEEKDAYS_ZH[now.getDay()];
+
+        els.dateDisplay.textContent = `${year}年 ${month}月 ${day}日`;
+        els.weekdayDisplay.textContent = weekday;
+
+        const hours24 = now.getHours();
+        const minutes = now.getMinutes();
+        const seconds = now.getSeconds();
+        const ms = now.getMilliseconds();
+
+        if (state.use24Hour) {
+          els.ampmBadge.classList.add('hidden');
+          els.digitalClockDisplay.textContent = `${pad2(hours24)}:${pad2(minutes)}:${pad2(seconds)}`;
+        } else {
+          const isPm = hours24 >= 12;
+          const hours12 = hours24 % 12 || 12;
+          els.ampmBadge.textContent = isPm ? 'PM' : 'AM';
+          els.ampmBadge.classList.remove('hidden');
+          els.digitalClockDisplay.textContent = `${pad2(hours12)}:${pad2(minutes)}:${pad2(seconds)}`;
+        }
+
+        const secAngle = (seconds + ms / 1000) * 6;
+        const minAngle = (minutes + seconds / 60) * 6;
+        const hourAngle = ((hours24 % 12) + minutes / 60 + seconds / 3600) * 30;
+
+        els.secondHand.setAttribute('transform', `rotate(${secAngle.toFixed(2)} 120 120)`);
+        els.minuteHand.setAttribute('transform', `rotate(${minAngle.toFixed(2)} 120 120)`);
+        els.hourHand.setAttribute('transform', `rotate(${hourAngle.toFixed(2)} 120 120)`);
+      }
+
+      function renderCountdown() {
+        const remainingSecondsCeil = Math.ceil(state.remainingMs / 1000);
+        els.countdownDisplay.textContent = formatHMS(remainingSecondsCeil);
+        els.configuredTimeLabel.textContent = formatHMS(state.configuredSeconds);
+
+        const totalMs = state.configuredSeconds * 1000;
+        const pct = totalMs > 0 ? Math.max(0, Math.min(100, (state.remainingMs / totalMs) * 100)) : 0;
+        els.countdownProgressBar.style.width = `${pct.toFixed(1)}%`;
+        els.remainingPercentLabel.textContent = `${Math.round(pct)}%`;
+
+        els.countdownDisplay.classList.remove('text-emerald', 'text-amber', 'text-rose');
+        els.countdownProgressBar.classList.remove('bg-emerald', 'bg-amber', 'bg-rose');
+        els.countdownCard.classList.remove('alarm-pulse');
+
+        if (state.status === 'finished' || (remainingSecondsCeil <= 10 && state.configuredSeconds > 0 && state.remainingMs > 0 && state.status === 'running')) {
+          els.countdownDisplay.classList.add('text-rose');
+          els.countdownProgressBar.classList.add('bg-rose');
+          if (state.status === 'finished') {
+            els.countdownCard.classList.add('alarm-pulse');
+          }
+        } else if (remainingSecondsCeil <= 60 && state.configuredSeconds > 60 && state.remainingMs > 0) {
+          els.countdownDisplay.classList.add('text-amber');
+          els.countdownProgressBar.classList.add('bg-amber');
+        } else {
+          els.countdownDisplay.classList.add('text-emerald');
+          els.countdownProgressBar.classList.add('bg-emerald');
+        }
+
+        if (state.status === 'running') {
+          els.timerStatusBadge.textContent = '計時中';
+          els.timerStatusBadge.className = 'status-badge status-running';
+          els.startPauseBtn.textContent = '暫停';
+          els.startPauseBtn.className = 'btn-control btn-pause';
+        } else if (state.status === 'paused') {
+          els.timerStatusBadge.textContent = '已暫停';
+          els.timerStatusBadge.className = 'status-badge status-paused';
+          els.startPauseBtn.textContent = '繼續';
+          els.startPauseBtn.className = 'btn-control btn-start';
+        } else if (state.status === 'finished') {
+          els.timerStatusBadge.textContent = '時間到！';
+          els.timerStatusBadge.className = 'status-badge status-finished';
+          els.startPauseBtn.textContent = '重新開始';
+          els.startPauseBtn.className = 'btn-control btn-start';
+        } else {
+          els.timerStatusBadge.textContent = '準備就緒';
+          els.timerStatusBadge.className = 'status-badge status-idle';
+          els.startPauseBtn.textContent = '開始';
+          els.startPauseBtn.className = 'btn-control btn-start';
+        }
+      }
+
+      function syncInputsFromConfigured() {
+        const h = Math.floor(state.configuredSeconds / 3600);
+        const m = Math.floor((state.configuredSeconds % 3600) / 60);
+        const s = state.configuredSeconds % 60;
+        els.inputHours.value = h;
+        els.inputMinutes.value = m;
+        els.inputSeconds.value = s;
+
+        els.presetButtons.forEach((btn) => {
+          const sec = Number(btn.dataset.seconds);
+          btn.classList.toggle('is-active', sec === state.configuredSeconds);
+        });
+      }
+
+      function stopCountdownLoop() {
+        if (state.countdownRafId) {
+          cancelAnimationFrame(state.countdownRafId);
+          state.countdownRafId = null;
+        }
+      }
+
+      function tickCountdown() {
+        if (state.status !== 'running') return;
+        const now = performance.now();
+        const remaining = Math.max(0, state.endTimestamp - now);
+        state.remainingMs = remaining;
+
+        const secCeil = Math.ceil(remaining / 1000);
+        if (state.last10Tick && secCeil >= 1 && secCeil <= 10 && secCeil !== state.lastWholeSecondBeeped) {
+          state.lastWholeSecondBeeped = secCeil;
+          playTickBeep(secCeil <= 3);
+        }
+
+        if (remaining <= 0) {
+          state.remainingMs = 0;
+          state.status = 'finished';
+          stopCountdownLoop();
+          renderCountdown();
+          startAlarmLoop();
+          showToast('倒數時間已結束！', 'danger');
+          return;
+        }
+
+        renderCountdown();
+        state.countdownRafId = requestAnimationFrame(tickCountdown);
+      }
+
+      function startCountdown() {
+        ensureAudioContext();
+        stopAlarmLoop();
+
+        if (state.status === 'finished' || state.remainingMs <= 0) {
+          if (state.configuredSeconds <= 0) {
+            showToast('請先設定大於 0 秒的倒數時間。', 'info');
+            return;
+          }
+          state.remainingMs = state.configuredSeconds * 1000;
+        }
+
+        state.status = 'running';
+        state.lastWholeSecondBeeped = null;
+        state.endTimestamp = performance.now() + state.remainingMs;
+        playTone(660, 0.08, 'sine', 0.15);
+        stopCountdownLoop();
+        state.countdownRafId = requestAnimationFrame(tickCountdown);
+        renderCountdown();
+      }
+
+      function pauseCountdown() {
+        if (state.status !== 'running') return;
+        state.remainingMs = Math.max(0, state.endTimestamp - performance.now());
+        state.status = 'paused';
+        stopCountdownLoop();
+        renderCountdown();
+      }
+
+      function resetCountdown() {
+        stopCountdownLoop();
+        stopAlarmLoop();
+        state.status = 'idle';
+        state.lastWholeSecondBeeped = null;
+        state.remainingMs = state.configuredSeconds * 1000;
+        renderCountdown();
+      }
+
+      function clearCountdownZero() {
+        stopCountdownLoop();
+        stopAlarmLoop();
+        state.configuredSeconds = 0;
+        state.remainingMs = 0;
+        state.status = 'idle';
+        state.lastWholeSecondBeeped = null;
+        syncInputsFromConfigured();
+        renderCountdown();
+      }
+
+      function setConfiguredSeconds(totalSec, shouldNotify = false) {
+        stopCountdownLoop();
+        stopAlarmLoop();
+        const clamped = Math.max(0, Math.min(99 * 3600 + 59 * 60 + 59, Math.floor(totalSec)));
+        state.configuredSeconds = clamped;
+        state.remainingMs = clamped * 1000;
+        state.status = 'idle';
+        state.lastWholeSecondBeeped = null;
+        syncInputsFromConfigured();
+        renderCountdown();
+        if (shouldNotify) {
+          showToast(`已設定倒數時間為 ${formatHMS(clamped)}`, 'success');
+        }
+      }
+
+      function readCustomInputsAndApply(shouldNotify = true) {
+        const h = Math.max(0, Math.min(99, parseInt(els.inputHours.value, 10) || 0));
+        const m = Math.max(0, Math.min(59, parseInt(els.inputMinutes.value, 10) || 0));
+        const s = Math.max(0, Math.min(59, parseInt(els.inputSeconds.value, 10) || 0));
+        els.inputHours.value = h;
+        els.inputMinutes.value = m;
+        els.inputSeconds.value = s;
+        setConfiguredSeconds(h * 3600 + m * 60 + s, shouldNotify);
+      }
+
+      // Event Listeners
+      els.startPauseBtn.addEventListener('click', () => {
+        if (state.status === 'running') {
+          pauseCountdown();
+        } else {
+          startCountdown();
+        }
+      });
+
+      els.resetBtn.addEventListener('click', resetCountdown);
+      els.clearZeroBtn.addEventListener('click', clearCountdownZero);
+
+      els.presetButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const sec = Number(btn.dataset.seconds);
+          setConfiguredSeconds(sec, true);
+        });
+      });
+
+      els.stepButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const unit = btn.dataset.unit;
+          const delta = Number(btn.dataset.delta);
+          let h = parseInt(els.inputHours.value, 10) || 0;
+          let m = parseInt(els.inputMinutes.value, 10) || 0;
+          let s = parseInt(els.inputSeconds.value, 10) || 0;
+
+          if (unit === 'hours') h = (h + delta + 100) % 100;
+          if (unit === 'minutes') m = (m + delta + 60) % 60;
+          if (unit === 'seconds') s = (s + delta + 60) % 60;
+
+          els.inputHours.value = h;
+          els.inputMinutes.value = m;
+          els.inputSeconds.value = s;
+          if (state.status !== 'running') {
+            readCustomInputsAndApply(false);
+          }
+        });
+      });
+
+      els.applyCustomTimeBtn.addEventListener('click', () => {
+        readCustomInputsAndApply(true);
+      });
+
+      els.toggleFormatBtn.addEventListener('click', () => {
+        state.use24Hour = !state.use24Hour;
+        els.toggleFormatBtn.textContent = state.use24Hour ? '24小時制' : '12小時制';
+        updateCurrentClock();
+      });
+
+      els.toggleSoundBtn.addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        if (state.soundEnabled) {
+          ensureAudioContext();
+          els.toggleSoundBtn.textContent = '音效：開啟';
+          els.toggleSoundBtn.className = 'btn-header btn-sound-on';
+        } else {
+          stopAlarmLoop();
+          els.toggleSoundBtn.textContent = '音效：靜音';
+          els.toggleSoundBtn.className = 'btn-header btn-sound-off';
+        }
+      });
+
+      els.last10TickCheckbox.addEventListener('change', (e) => {
+        state.last10Tick = e.target.checked;
+      });
+
+      els.finishAlarmCheckbox.addEventListener('change', (e) => {
+        state.finishAlarm = e.target.checked;
+        if (!state.finishAlarm) stopAlarmLoop();
+      });
+
+      els.soundModeBtn.addEventListener('click', () => {
+        ensureAudioContext();
+        state.soundMode = state.soundMode === 'bell' ? 'buzzer' : 'bell';
+        els.soundModeBtn.textContent = state.soundMode === 'bell' ? '鈴聲：競賽響鈴' : '鈴聲：電子蜂鳴';
+        if (state.soundEnabled) {
+          playFinishHorn();
+        }
+      });
+
+      els.testSoundBtn.addEventListener('click', () => {
+        ensureAudioContext();
+        if (!state.soundEnabled) {
+          showToast('目前音效為靜音狀態，請先開啟音效。', 'info');
+          return;
+        }
+        playFinishHorn();
+      });
+
+      els.stopAlarmBtn.addEventListener('click', stopAlarmLoop);
+
+      els.dismissToastBtn.addEventListener('click', () => {
+        els.toastBanner.classList.add('hidden');
+      });
+
+      function setPseudoFullscreen(enabled) {
+        document.body.classList.toggle('is-fullscreen', enabled);
+        els.fullscreenBtn.textContent = enabled ? '離開全螢幕' : '全螢幕';
+      }
+
+      els.fullscreenBtn.addEventListener('click', () => {
+        if (document.fullscreenElement) {
+          document.exitFullscreen().catch(() => {});
+          setPseudoFullscreen(false);
+          return;
+        }
+        if (document.body.classList.contains('is-fullscreen')) {
+          setPseudoFullscreen(false);
+          return;
+        }
+        try {
+          if (document.documentElement.requestFullscreen) {
+            document.documentElement.requestFullscreen().then(() => {
+              setPseudoFullscreen(true);
+            }).catch(() => {
+              setPseudoFullscreen(true);
+            });
+          } else {
+            setPseudoFullscreen(true);
+          }
+        } catch (err) {
+          setPseudoFullscreen(true);
+        }
+      });
+
+      document.addEventListener('fullscreenchange', () => {
+        setPseudoFullscreen(!!document.fullscreenElement);
+      });
+
+      function unlockAudioOnGesture() {
+        ensureAudioContext();
+        document.removeEventListener('touchstart', unlockAudioOnGesture);
+        document.removeEventListener('pointerdown', unlockAudioOnGesture);
+      }
+      document.addEventListener('touchstart', unlockAudioOnGesture, { passive: true });
+      document.addEventListener('pointerdown', unlockAudioOnGesture, { passive: true });
+
+      try {
+        const savedTitle = localStorage.getItem('competition_timer_title');
+        if (savedTitle) els.eventTitleInput.value = savedTitle;
+      } catch (e) {}
+
+      els.eventTitleInput.addEventListener('input', (e) => {
+        try {
+          localStorage.setItem('competition_timer_title', e.target.value);
+        } catch (err) {}
+      });
+
+      document.addEventListener('keydown', (e) => {
+        const activeTag = document.activeElement ? document.activeElement.tagName : '';
+        if (activeTag === 'INPUT' || activeTag === 'TEXTAREA') return;
+        if (e.code === 'Space') {
+          e.preventDefault();
+          if (state.status === 'running') {
+            pauseCountdown();
+          } else {
+            startCountdown();
+          }
+        } else if (e.key === 'r' || e.key === 'R') {
+          e.preventDefault();
+          resetCountdown();
+        }
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+          updateDeviceTimezoneLabel();
+          updateCurrentClock();
+        }
+      });
+      window.addEventListener('focus', () => {
+        updateDeviceTimezoneLabel();
+        updateCurrentClock();
+      });
+      window.addEventListener('resize', updateCurrentClock);
+      window.addEventListener('orientationchange', () => {
+        setTimeout(updateCurrentClock, 120);
+      });
+
+      // Initialize
+      buildClockFace();
+      updateDeviceTimezoneLabel();
+      syncInputsFromConfigured();
+      renderCountdown();
+      updateCurrentClock();
+      setInterval(updateCurrentClock, 100);
+    })();
+  </script>
+</body>
+</html>
