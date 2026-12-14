@@ -146,7 +146,7 @@
       padding: 5px 12px; background: #0b1222; border-bottom: 1px solid #1e293b;
       font-size: 11px; color: var(--text-muted); gap: 8px;
     }
-    .zoom-btns { display: flex; align-items: center; gap: 4px; }
+    .zoom-btns { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
     .z-btn {
       background: var(--bg-card); border: 1px solid var(--border); color: var(--text-main);
       border-radius: 5px; padding: 3px 8px; font-size: 11px; cursor: pointer; min-height: 28px;
@@ -162,14 +162,16 @@
 
     .board-scroll {
       flex: 1; overflow: auto; padding: 10px;
-      display: flex; justify-content: center; align-items: flex-start;
+      display: block;
       -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
     }
     .board-wrap {
-      position: relative; width: 100%; max-width: 1180px; aspect-ratio: 14 / 10;
+      position: relative; width: 100%; max-width: 100%; aspect-ratio: 14 / 10;
+      margin: 0 auto;
       background: #283546; border-radius: 8px; border: 1px solid #475569;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5); overflow: hidden; flex-shrink: 0;
-      transition: width 0.15s ease;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5); overflow: hidden;
+      transition: width 0.12s ease;
     }
     .board-svg { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: manipulation; }
     .svg-tooltip {
@@ -499,6 +501,7 @@
           <input id="zoom-input" class="z-input" type="number" min="50" max="400" step="10" value="100" aria-label="自訂縮放百分比" />
           <span>%</span>
           <button id="btn-zoom-in" class="z-btn" type="button" aria-label="放大">＋</button>
+          <button id="btn-zoom-fit" class="z-btn" type="button" title="自動符合螢幕比例">符合螢幕</button>
           <button class="z-btn active" data-zoom="100">100%</button>
           <button class="z-btn" data-zoom="150">150%</button>
           <button class="z-btn" data-zoom="200">200%</button>
@@ -2337,30 +2340,101 @@ document.querySelectorAll('.wire-btn').forEach(btn => {
   });
 });
 
+const boardScroll = document.getElementById('board-scroll');
 let currentZoom = 100;
-function applyZoom(val) {
+
+function computeFitWidth() {
+  if (!boardScroll) return 1000;
+  const pad = window.innerWidth < 1024 ? 14 : 28;
+  const availW = Math.max(280, (boardScroll.clientWidth || window.innerWidth) - pad);
+  const availH = Math.max(240, (boardScroll.clientHeight || window.innerHeight * 0.6) - pad);
+  const isLandscapeOrDesktop = (window.innerWidth >= 1024) || (window.innerWidth > window.innerHeight);
+  if (isLandscapeOrDesktop) {
+    return Math.max(280, Math.floor(Math.min(availW, availH * 1.4)));
+  }
+  return Math.floor(availW);
+}
+
+function applyZoom(val, preserveCenter = true) {
   const num = Number(val);
   if (isNaN(num)) return;
   const z = Math.max(50, Math.min(400, Math.round(num)));
+  const prevW = boardWrap.clientWidth || computeFitWidth();
+  const prevH = boardWrap.clientHeight || (prevW / 1.4);
+  const cx = boardScroll ? (boardScroll.scrollLeft + boardScroll.clientWidth / 2) / Math.max(1, prevW) : 0.5;
+  const cy = boardScroll ? (boardScroll.scrollTop + boardScroll.clientHeight / 2) / Math.max(1, prevH) : 0.5;
+
   currentZoom = z;
   const zInput = document.getElementById('zoom-input');
   if (zInput) zInput.value = z;
   document.querySelectorAll('.z-btn[data-zoom]').forEach(b => {
     b.classList.toggle('active', Number(b.dataset.zoom) === z);
   });
-  boardWrap.style.width = `${z}%`;
-  boardWrap.style.maxWidth = z <= 100 ? '1180px' : 'none';
+
+  const fitW = computeFitWidth();
+  const targetW = Math.max(240, Math.round(fitW * (z / 100)));
+  const targetH = Math.round(targetW / 1.4);
+  boardWrap.style.width = `${targetW}px`;
+  boardWrap.style.maxWidth = 'none';
+
+  if (preserveCenter && boardScroll && z > 100) {
+    boardScroll.scrollLeft = Math.max(0, cx * targetW - boardScroll.clientWidth / 2);
+    boardScroll.scrollTop = Math.max(0, cy * targetH - boardScroll.clientHeight / 2);
+  } else if (boardScroll && z <= 100) {
+    boardScroll.scrollLeft = 0;
+    boardScroll.scrollTop = 0;
+  }
 }
 
 document.querySelectorAll('.z-btn[data-zoom]').forEach(btn => {
   btn.addEventListener('click', () => applyZoom(Number(btn.dataset.zoom)));
 });
-document.getElementById('btn-zoom-out').addEventListener('click', () => applyZoom(currentZoom - 10));
-document.getElementById('btn-zoom-in').addEventListener('click', () => applyZoom(currentZoom + 10));
+document.getElementById('btn-zoom-fit').addEventListener('click', () => applyZoom(100, false));
+document.getElementById('btn-zoom-out').addEventListener('click', () => applyZoom(currentZoom - 15));
+document.getElementById('btn-zoom-in').addEventListener('click', () => applyZoom(currentZoom + 15));
 document.getElementById('zoom-input').addEventListener('change', (e) => applyZoom(e.target.value));
 document.getElementById('zoom-input').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') applyZoom(e.target.value);
 });
+
+let resizeTid = null;
+function scheduleFitUpdate() {
+  clearTimeout(resizeTid);
+  resizeTid = setTimeout(() => applyZoom(currentZoom, false), 120);
+}
+window.addEventListener('resize', scheduleFitUpdate);
+window.addEventListener('orientationchange', scheduleFitUpdate);
+
+if (boardScroll) {
+  // Desktop Ctrl/Meta + Mouse Wheel zoom
+  boardScroll.addEventListener('wheel', (e) => {
+    if (e.ctrlKey || e.metaKey) {
+      e.preventDefault();
+      applyZoom(currentZoom + (e.deltaY < 0 ? 15 : -15));
+    }
+  }, { passive: false });
+
+  // Mobile two-finger pinch-to-zoom
+  let pinchStartDist = 0;
+  let pinchStartZoom = 100;
+  const getTouchDist = (t1, t2) => Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+  boardScroll.addEventListener('touchstart', (e) => {
+    if (e.touches.length === 2) {
+      pinchStartDist = getTouchDist(e.touches[0], e.touches[1]);
+      pinchStartZoom = currentZoom;
+    }
+  }, { passive: true });
+  boardScroll.addEventListener('touchmove', (e) => {
+    if (e.touches.length === 2 && pinchStartDist > 0) {
+      e.preventDefault();
+      const dist = getTouchDist(e.touches[0], e.touches[1]);
+      applyZoom(pinchStartZoom * (dist / pinchStartDist));
+    }
+  }, { passive: false });
+  boardScroll.addEventListener('touchend', (e) => {
+    if (e.touches.length < 2) pinchStartDist = 0;
+  }, { passive: true });
+}
 
 function switchStation(id) {
   if (state.stationId === id) return;
@@ -2661,7 +2735,7 @@ document.getElementById('sc-to-practice').addEventListener('click', () => {
   showToast('已切換至教學導引模擬！請依閃爍提示自行接線。', 'info');
 });
 
-window.addEventListener('load', () => renderAll());
+window.addEventListener('load', () => { renderAll(); applyZoom(100, false); });
 
 // Welcome Splash Clock & Confirm Handler
 (function initWelcomeSplash() {
@@ -2682,6 +2756,7 @@ window.addEventListener('load', () => renderAll());
   confirmBtn.addEventListener('click', () => {
     clearInterval(clockTid);
     overlay.classList.add('hidden');
+    applyZoom(currentZoom, false);
   });
 })();
 
