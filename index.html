@@ -720,7 +720,7 @@ const STATIONS = {
       { phase: 2, from: 'WHM_4', to: 'AC_NFB2_T2', wire: 'red', desc: '2.10 AC主線：瓦時計 1L → NFB3 上端(L) (紅)' },
       { phase: 2, from: 'AC_NFB2_B1', to: 'TPC_1', wire: 'black', desc: '2.11 AC主線：NFB3 下端(N) → 台電併聯點 NFB4(N) (黑)' },
       { phase: 2, from: 'AC_NFB2_B2', to: 'TPC_2', wire: 'red', desc: '2.12 AC主線：NFB3 下端(L) → 台電併聯點 NFB4(L) (紅)' },
-      { phase: 2, from: 'INV_GND', to: 'AC_GND_3', wire: 'green', desc: '2.13 接地：INV接地排 → AC接地銅片 G3 (綠)' },
+      { phase: 2, from: 'INV_GND', to: 'DC_GND_1', wire: 'green', desc: '2.13 接地：INV接地排 → DC接地銅片 G1 (綠)' },
       { phase: 2, from: 'AC_GND_4', to: 'TPC_GND', wire: 'green', desc: '2.14 接地：AC接地銅片 G4 → 台電併聯點接地 (綠)' },
 
       { phase: 3, from: 'DC_V_M', to: 'DC_NFB1_B1', wire: 'black', desc: '3.1 電表取樣：直流表 DC- → NFB1 下端(-) (黑)' },
@@ -820,8 +820,8 @@ const STATIONS = {
       { id: 'INV2_DCM', x: 1085, y: 140, dir: 'down', label: '變流器 INV DC-', role: 'dc_m' },
       { id: 'INV2_DCP', x: 1121, y: 140, dir: 'down', label: '變流器 INV DC+', role: 'dc_p' },
       { id: 'INV2_G',   x: 1157, y: 140, dir: 'down', label: '變流器 INV 接地 G1', role: 'gnd' },
-      { id: 'INV2_ACM', x: 1193, y: 140, dir: 'down', label: '變流器 INV AC-', role: 'ac_n' },
-      { id: 'INV2_ACP', x: 1229, y: 140, dir: 'down', label: '變流器 INV AC+', role: 'ac_l' },
+      { id: 'INV2_ACM', x: 1193, y: 140, dir: 'down', label: '變流器 INV N', role: 'ac_n' },
+      { id: 'INV2_ACP', x: 1229, y: 140, dir: 'down', label: '變流器 INV L', role: 'ac_l' },
       { id: 'INV2_G2',  x: 1265, y: 140, dir: 'down', label: '變流器 INV 接地 G2', role: 'gnd' },
 
       { id: 'S2_GND_L1', x: 58, y: 425, dir: 'down', label: '組列接地銅片 #1', role: 'gnd' },
@@ -882,9 +882,11 @@ const STATIONS = {
       { id: 'S2_TO_BAT_M', x: 580, y: 755, dir: 'up', label: 'To 蓄電池箱 (-)', role: 'dc_m' },
       { id: 'S2_TO_BAT_P', x: 660, y: 755, dir: 'up', label: 'To 蓄電池箱 (+)', role: 'dc_p' },
 
-      { id: 'S2_TO_LD_G', x: 1100, y: 755, dir: 'up', label: 'To 負載箱 (G)', role: 'gnd' },
-      { id: 'S2_TO_LD_M', x: 1185, y: 755, dir: 'up', label: 'To 負載箱 (N)', role: 'ac_n' },
-      { id: 'S2_TO_LD_P', x: 1265, y: 755, dir: 'up', label: 'To 負載箱 (L)', role: 'ac_l' }
+      { id: 'S2_TO_LD_DCM', x: 1060, y: 755, dir: 'up', label: 'To 負載箱 (DC-)', role: 'dc_m' },
+      { id: 'S2_TO_LD_DCP', x: 1085, y: 755, dir: 'up', label: 'To 負載箱 (DC+)', role: 'dc_p' },
+      { id: 'S2_TO_LD_G',   x: 1110, y: 755, dir: 'up', label: 'To 負載箱 (G)',   role: 'gnd' },
+      { id: 'S2_TO_LD_M',   x: 1185, y: 755, dir: 'up', label: 'To 負載箱 (N)',   role: 'ac_n' },
+      { id: 'S2_TO_LD_P',   x: 1265, y: 755, dir: 'up', label: 'To 負載箱 (L)',   role: 'ac_l' }
     ],
     steps: [
       { phase: 1, from: 'S2_SRC_PV_G', to: 'S2_GND_L3', wire: 'green', desc: '1.1 接地：第一站接地 → 組列接地銅片 #3 (綠)' },
@@ -895,14 +897,15 @@ const STATIONS = {
       { phase: 1, from: 'S2_BAT_SW_B1', to: 'S2_TO_BAT_M', wire: 'black', desc: '1.6 蓄電池：DCS 下端(-) → 蓄電池箱(-) (黑)' },
       { phase: 1, from: 'S2_BAT_SW_B2', to: 'S2_TO_BAT_P', wire: 'red',   desc: '1.7 蓄電池：DCS 下端(+) → 蓄電池箱(+) (紅)' },
       { phase: 1, from: 'S2_GND_L2', to: 'S2_GND_R2', wire: 'green', desc: '1.8 接地：組列接地 G2 → 負載接地 G2 等電位互連 (綠)' },
-      { phase: 1, from: 'INV2_G', to: 'S2_GND_R1', wire: 'green', desc: '1.9 接地：變流器 G → 負載接地銅片 #1 (綠)' },
-      { phase: 1, from: 'S2_GND_R3', to: 'S2_TO_LD_G', wire: 'green', desc: '1.10 接地：負載接地銅片 #3 → 負載箱接地 (綠)' },
-      { phase: 1, from: 'S2_AC_NFB1_B1', to: 'S2_TO_LD_M',  wire: 'black', desc: '1.11 AC負載：NFB4 下端(N) → 負載箱(N) (黑)' },
-      { phase: 1, from: 'S2_AC_NFB1_B2', to: 'S2_TO_LD_P',  wire: 'red',   desc: '1.12 AC負載：NFB4 下端(L) → 負載箱(L) (紅)' },
-      { phase: 1, from: 'PV_485M', to: 'BAT_485M', wire: 'rs485_m', desc: '1.13 RS485-：電表1 → 電表2 (藍)' },
-      { phase: 1, from: 'PV_485P', to: 'BAT_485P', wire: 'rs485_p', desc: '1.14 RS485+：電表1 → 電表2 (粉)' },
-      { phase: 1, from: 'BAT_485M', to: 'LD_485M', wire: 'rs485_m', desc: '1.15 RS485-：電表2 → 電表3 (藍)' },
-      { phase: 1, from: 'BAT_485P', to: 'LD_485P', wire: 'rs485_p', desc: '1.16 RS485+：電表2 → 電表3 (粉)' },
+      { phase: 1, from: 'INV2_G', to: 'S2_GND_R1', wire: 'green', desc: '1.9 接地：變流器 G1 → 負載接地銅片 #1 (綠)' },
+      { phase: 1, from: 'INV2_G2', to: 'S2_GND_R3', wire: 'green', desc: '1.10 接地：變流器 G2 → 負載接地銅片 #3 (綠)' },
+      { phase: 1, from: 'S2_GND_R4', to: 'S2_TO_LD_G', wire: 'green', desc: '1.11 接地：負載接地銅片 #4 → 負載箱接地 (綠)' },
+      { phase: 1, from: 'S2_AC_NFB1_B1', to: 'S2_TO_LD_M',  wire: 'black', desc: '1.12 AC負載：NFB4 下端(N) → 負載箱(N) (黑)' },
+      { phase: 1, from: 'S2_AC_NFB1_B2', to: 'S2_TO_LD_P',  wire: 'red',   desc: '1.13 AC負載：NFB4 下端(L) → 負載箱(L) (紅)' },
+      { phase: 1, from: 'PV_485M', to: 'BAT_485M', wire: 'rs485_m', desc: '1.14 RS485-：電表1 → 電表2 (藍)' },
+      { phase: 1, from: 'PV_485P', to: 'BAT_485P', wire: 'rs485_p', desc: '1.15 RS485+：電表1 → 電表2 (粉)' },
+      { phase: 1, from: 'BAT_485M', to: 'LD_485M', wire: 'rs485_m', desc: '1.16 RS485-：電表2 → 電表3 (藍)' },
+      { phase: 1, from: 'BAT_485P', to: 'LD_485P', wire: 'rs485_p', desc: '1.17 RS485+：電表2 → 電表3 (粉)' },
 
       { phase: 2, from: 'S2_PV_NFB_B1', to: 'S2_SH1_B1',   wire: 'black', desc: '2.1 負取樣分流器1：NFB1 下端(-) → 分流器1(-進) (黑)' },
       { phase: 2, from: 'S2_SH1_T1',    to: 'CC_PVM',      wire: 'black', desc: '2.2 負取樣分流器1：分流器1(-出) → 充電控制器 PV- (黑)' },
@@ -915,8 +918,12 @@ const STATIONS = {
       { phase: 2, from: 'S2_DC_NFB_B1', to: 'S2_SHUNT3_B1', wire: 'black', desc: '2.9 負取樣分流器3：NFB2 下端(-) → 分流器3(-進) (黑)' },
       { phase: 2, from: 'S2_SHUNT3_T1', to: 'INV2_DCM',    wire: 'black', desc: '2.10 負取樣分流器3：分流器3(-出) → 變流器 DC- (黑)' },
       { phase: 2, from: 'S2_DC_NFB_B2', to: 'INV2_DCP',    wire: 'red',   desc: '2.11 DC主線：NFB2 下端(+) → 變流器 DC+ (紅)' },
-      { phase: 2, from: 'INV2_ACM',     to: 'S2_AC_NFB1_T1', wire: 'black', desc: '2.12 AC負載：變流器 AC(N) → NFB4 上端(N) (黑)' },
-      { phase: 2, from: 'INV2_ACP',     to: 'S2_AC_NFB1_T2', wire: 'red',   desc: '2.13 AC負載：變流器 AC(L) → NFB4 上端(L) (紅)' },
+      { phase: 2, from: 'INV2_ACM',     to: 'S2_AC_NFB1_T1', wire: 'black', desc: '2.12 AC負載：變流器 N → NFB4 上端(N) (黑)' },
+      { phase: 2, from: 'INV2_ACP',     to: 'S2_AC_NFB1_T2', wire: 'red',   desc: '2.13 AC負載：變流器 L → NFB4 上端(L) (紅)' },
+      { phase: 2, from: 'INV2_DCM',     to: 'S2_DCLD_T1',    wire: 'black', desc: '2.14 DC負載：變流器 DC- → NFB3 上端(-) (黑)' },
+      { phase: 2, from: 'INV2_DCP',     to: 'S2_DCLD_T2',    wire: 'red',   desc: '2.15 DC負載：變流器 DC+ → NFB3 上端(+) (紅)' },
+      { phase: 2, from: 'S2_DCLD_B1',   to: 'S2_TO_LD_DCM',  wire: 'black', desc: '2.16 DC負載：NFB3 下端(-) → 負載箱(DC-) (黑)' },
+      { phase: 2, from: 'S2_DCLD_B2',   to: 'S2_TO_LD_DCP',  wire: 'red',   desc: '2.17 DC負載：NFB3 下端(+) → 負載箱(DC+) (紅)' },
 
       { phase: 3, from: 'PV_DCM',  to: 'S2_PV_NFB_T1', wire: 'black', desc: '3.1 電表1取樣：DC- → NFB1 上端(-) (黑)' },
       { phase: 3, from: 'PV_DCP',  to: 'S2_PV_NFB_T2', wire: 'red',   desc: '3.2 電表1取樣：DC+ → NFB1 上端(+) (紅)' },
@@ -1087,7 +1094,7 @@ function getTermVisualSpec(t) {
     BAT_24VM: '24V-', BAT_24VP: '24V+', BAT_485M: '485-', BAT_485P: '485+', BAT_DCM: 'DC-', BAT_DCP: 'DC+', BAT_AM: 'A-', BAT_AP: 'A+',
     CC_PVM: 'PV-', CC_PVP: 'PV+', CC_BATM: 'BAT-', CC_BATP: 'BAT+', CC_G: 'G',
     LD_24VM: '24V-', LD_24VP: '24V+', LD_485M: '485-', LD_485P: '485+', LD_DCM: 'DC-', LD_DCP: 'DC+', LD_AM: 'A-', LD_AP: 'A+',
-    INV2_DCM: 'DC-', INV2_DCP: 'DC+', INV2_G: 'G', INV2_ACM: 'AC-', INV2_ACP: 'AC+', INV2_G2: 'G',
+    INV2_DCM: 'DC-', INV2_DCP: 'DC+', INV2_G: 'G', INV2_ACM: 'N', INV2_ACP: 'L', INV2_G2: 'G',
     S2_GND_L1: 'G', S2_GND_L2: 'G', S2_GND_L3: 'G', S2_GND_L4: 'G',
     S2_PV_NFB_T1: '-', S2_PV_NFB_T2: '+', S2_PV_NFB_B1: '-', S2_PV_NFB_B2: '+',
     S2_SH1_T1: '-出', S2_SH1_T2: 'A-', S2_SH1_B1: '-進', S2_SH1_B2: 'A+',
@@ -1100,7 +1107,7 @@ function getTermVisualSpec(t) {
     S2_AC_NFB1_T1: 'N', S2_AC_NFB1_T2: 'L', S2_AC_NFB1_B1: 'N', S2_AC_NFB1_B2: 'L',
     S2_SRC_PV_G: 'G', S2_SRC_PV_M: 'PV-', S2_SRC_PV_P: 'PV+',
     S2_TO_BAT_G: 'G', S2_TO_BAT_M: 'BAT-', S2_TO_BAT_P: 'BAT+',
-    S2_TO_LD_G: 'G', S2_TO_LD_M: 'N', S2_TO_LD_P: 'L'
+    S2_TO_LD_DCM: 'DC-', S2_TO_LD_DCP: 'DC+', S2_TO_LD_G: 'G', S2_TO_LD_M: 'N', S2_TO_LD_P: 'L'
   };
   return { code: map[id] || t.label.slice(-3), lead };
 }
@@ -1515,18 +1522,31 @@ function renderBoardBackground() {
             x1: t.x - 5, y1: b.y + 52, x2: t.x - 5, y2: t.y - 10,
             stroke: leadCol, 'stroke-width': '3.2', 'stroke-linecap': 'round'
           });
-          // Green earth ground symbol branching from CT secondary 'l' lead
+          // Pre-wired green ground lead branching from CT secondary 'l' lead -> Upper Wireway -> AC接地銅片 G1
           if (spec.code === 'l') {
             const jx = t.x - 5, jy = b.y + 62;
-            const gx = jx + 14;
-            addSvgEl(g, 'circle', { cx: jx, cy: jy, r: 2.5, fill: '#16a34a' });
-            addSvgEl(g, 'path', {
-              d: `M ${jx} ${jy} L ${gx} ${jy} L ${gx} ${jy + 6}`,
-              fill: 'none', stroke: '#16a34a', 'stroke-width': '2', 'stroke-linecap': 'round'
-            });
-            addSvgEl(g, 'line', { x1: gx - 7, y1: jy + 6,  x2: gx + 7, y2: jy + 6,  stroke: '#16a34a', 'stroke-width': '2', 'stroke-linecap': 'round' });
-            addSvgEl(g, 'line', { x1: gx - 4.5, y1: jy + 9.5, x2: gx + 4.5, y2: jy + 9.5, stroke: '#16a34a', 'stroke-width': '2', 'stroke-linecap': 'round' });
-            addSvgEl(g, 'line', { x1: gx - 2, y1: jy + 13, x2: gx + 2, y2: jy + 13, stroke: '#16a34a', 'stroke-width': '2', 'stroke-linecap': 'round' });
+            addSvgEl(g, 'circle', { cx: jx, cy: jy, r: 3, fill: '#22c55e' });
+            const acGnd1 = st.terminals.find(tt => tt.id === 'AC_GND_1');
+            if (acGnd1) {
+              const exitX = b.x - 15;
+              // Solid green outside the Upper Wireway (above y=160 and below y=240)
+              addSvgEl(bgLayer, 'path', {
+                d: `M ${jx} ${jy} L ${exitX} ${jy} L ${exitX} 160`,
+                fill: 'none', stroke: '#22c55e', 'stroke-width': '3.6',
+                'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: '0.94'
+              });
+              // Dashed green inside the Upper Wireway (y=160..240) to indicate routing underneath the wireway cover
+              addSvgEl(bgLayer, 'path', {
+                d: `M ${exitX} 160 L ${exitX} 236 L 733 236 L 733 240`,
+                fill: 'none', stroke: '#22c55e', 'stroke-width': '2.8',
+                'stroke-dasharray': '6,5', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: '0.55'
+              });
+              addSvgEl(bgLayer, 'path', {
+                d: `M 733 240 L 733 ${acGnd1.y} L ${acGnd1.x} ${acGnd1.y}`,
+                fill: 'none', stroke: '#22c55e', 'stroke-width': '3.6',
+                'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: '0.94'
+              });
+            }
           }
         }
         const lx = t.x + 5.5, ly = b.y + b.h - 23;
@@ -1560,15 +1580,20 @@ function renderBoardBackground() {
       const sx = b.x + b.w - 20, sy = barTop + 48;
       addSvgEl(g, 'circle', { cx: sx, cy: sy, r: 5.5, fill: '#fde047', stroke: '#854d0e', 'stroke-width': '1.5' });
       const rx = barX + barW + 8;
-      const topY = b.y + 4;
-      const gx = b.x - 10;
+      const onRight = (state.stationId === 1 && b.x > 700);
+      const topY = onRight ? sy : (b.y + 4);
+      const gx = onRight ? (b.x + b.w + 6) : (b.x - 10);
+      const pathD = onRight
+        ? `M ${sx} ${sy} L ${gx} ${sy} L ${gx} ${topY + 12}`
+        : `M ${sx} ${sy} L ${rx} ${sy} L ${rx} ${topY} L ${gx} ${topY} L ${gx} ${topY + 12}`;
       addSvgEl(g, 'path', {
-        d: `M ${sx} ${sy} L ${rx} ${sy} L ${rx} ${topY} L ${gx} ${topY} L ${gx} ${topY + 12}`,
+        d: pathD,
         fill: 'none', stroke: '#22c55e', 'stroke-width': '2.4', 'stroke-linejoin': 'round', 'stroke-linecap': 'round'
       });
-      addSvgEl(g, 'line', { x1: gx - 9, y1: topY + 12, x2: gx + 9, y2: topY + 12, stroke: '#22c55e', 'stroke-width': '2.4', 'stroke-linecap': 'round' });
-      addSvgEl(g, 'line', { x1: gx - 5.5, y1: topY + 16.5, x2: gx + 5.5, y2: topY + 16.5, stroke: '#22c55e', 'stroke-width': '2.2', 'stroke-linecap': 'round' });
-      addSvgEl(g, 'line', { x1: gx - 2.5, y1: topY + 21, x2: gx + 2.5, y2: topY + 21, stroke: '#22c55e', 'stroke-width': '2', 'stroke-linecap': 'round' });
+      const gw = onRight ? 7 : 9;
+      addSvgEl(g, 'line', { x1: gx - gw, y1: topY + 12, x2: gx + gw, y2: topY + 12, stroke: '#22c55e', 'stroke-width': '2.4', 'stroke-linecap': 'round' });
+      addSvgEl(g, 'line', { x1: gx - gw * 0.6, y1: topY + 16.5, x2: gx + gw * 0.6, y2: topY + 16.5, stroke: '#22c55e', 'stroke-width': '2.2', 'stroke-linecap': 'round' });
+      addSvgEl(g, 'line', { x1: gx - 2.2, y1: topY + 21, x2: gx + 2.2, y2: topY + 21, stroke: '#22c55e', 'stroke-width': '2', 'stroke-linecap': 'round' });
       // #1..#4 labels above the 4 ground terminals + busbar short title on bottom cap
       const gTerms = st.terminals.filter(t => t.x >= b.x && t.x <= b.x + b.w && t.y >= b.y && t.y <= b.y + b.h);
       gTerms.forEach((gt, gi) => {
@@ -1664,6 +1689,7 @@ function renderBoardBackground() {
       }, line2);
     }
   });
+
 
 }
 
